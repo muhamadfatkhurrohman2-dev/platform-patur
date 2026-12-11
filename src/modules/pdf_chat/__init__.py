@@ -1,1 +1,1 @@
-﻿from .processor import PDFChat
+from .processor import PDFChat

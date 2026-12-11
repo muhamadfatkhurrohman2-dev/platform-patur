@@ -1,4 +1,4 @@
-﻿DISCLAIMER_HEALTH = "Bukan diagnosa, konsultasi dokter."
+DISCLAIMER_HEALTH = "Bukan diagnosa, konsultasi dokter."
 DISCLAIMER_LEGAL = "Bukan nasihat hukum, konsultasi ahli."
 DISCLAIMER_FINANCE = "Bukan rekomendasi investasi."
 DISCLAIMER_AGRI = "Informasi cuaca & hama - verifikasi BMKG/resmi."

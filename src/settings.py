@@ -1,4 +1,4 @@
-﻿import os
+import os
 import pathlib
 _env = pathlib.Path(".env")
 if _env.exists():
