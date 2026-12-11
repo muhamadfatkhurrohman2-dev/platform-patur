@@ -1,6 +1,8 @@
 """Tampilan web sederhana untuk AI Platform."""
 import os
 import secrets
+import shutil
+import sqlite3
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -8,6 +10,22 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 load_dotenv()
+
+# Vercel hanya mengizinkan menulis di /tmp, jadi database SQLite dipindah ke sana.
+# Isinya sementara: bisa hilang kapan saja.
+if os.getenv("VERCEL"):
+    _connect = sqlite3.connect
+
+    def _connect_in_tmp(database, *args, **kwargs):
+        path = str(database)
+        if path.endswith(".sqlite"):
+            target = os.path.join("/tmp", os.path.basename(path))
+            if os.path.exists(path) and not os.path.exists(target):
+                shutil.copyfile(path, target)
+            database = target
+        return _connect(database, *args, **kwargs)
+
+    sqlite3.connect = _connect_in_tmp
 
 from src.router.dispatcher import RouterAgent  # noqa: E402
 
@@ -47,7 +65,7 @@ el("send").onclick = async () => {
       ? "[" + data.module + "] " + data.output + (data.disclaimer ? "\\n\\n" + data.disclaimer : "")
       : "Gagal: " + data.detail;
   } catch (e) {
-    el("answer").textContent = "Terjadi error. Cek log di Render.";
+    el("answer").textContent = "Terjadi error. Cek log di Vercel.";
   }
 };
 </script>
