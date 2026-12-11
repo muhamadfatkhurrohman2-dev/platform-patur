@@ -1,10 +1,10 @@
 """Tampilan web sederhana untuk AI Platform."""
+import errno
 import os
 import pathlib
 import secrets
 import shutil
 import sqlite3
-import traceback
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -15,7 +15,7 @@ load_dotenv()
 
 # Vercel hanya mengizinkan menulis di /tmp, jadi database SQLite dipindah ke sana.
 # Isinya sementara: bisa hilang kapan saja.
-if os.getenv("VERCEL") or os.getcwd().startswith("/var/task"):
+if os.getenv("VERCEL"):
     _connect = sqlite3.connect
 
     def _connect_in_tmp(database, *args, **kwargs):
@@ -41,18 +41,10 @@ if os.getenv("VERCEL") or os.getcwd().startswith("/var/task"):
 
     pathlib.Path.mkdir = _mkdir_skip_readonly
 
+from src.router.dispatcher import RouterAgent  # noqa: E402
+
 app = FastAPI(title="AI Platform")
-
-# Kalau kode di src gagal dimuat, website tetap menyala dan menampilkan penyebabnya.
-agent = None
-startup_error = ""
-try:
-    from src.router.dispatcher import RouterAgent
-
-    agent = RouterAgent()
-except Exception as e:
-    traceback.print_exc()
-    startup_error = f"{type(e).__name__}: {e}"
+agent = RouterAgent()
 
 PAGE = """<!doctype html>
 <html lang="id">
@@ -68,7 +60,6 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <h1>AI Platform</h1>
-<small>versi 3</small>
 <input id="password" type="password" placeholder="Password">
 <textarea id="message" rows="4" placeholder="Tulis pesan..."></textarea>
 <button id="send">Kirim</button>
@@ -111,10 +102,4 @@ def chat(req: ChatRequest):
     expected = os.getenv("APP_PASSWORD", "")
     if not expected or not secrets.compare_digest(req.password.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Password salah atau APP_PASSWORD belum diisi.")
-    if agent is None:
-        raise HTTPException(status_code=500, detail=startup_error[:500])
-    try:
-        return agent.dispatch(req.message)
-    except Exception as e:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}"[:500])
+    return agent.dispatch(req.message)
