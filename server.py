@@ -1,5 +1,4 @@
 """Tampilan web sederhana untuk AI Platform."""
-import errno
 import os
 import pathlib
 import secrets
