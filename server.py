@@ -1,5 +1,7 @@
 """Tampilan web sederhana untuk AI Platform."""
+import errno
 import os
+import pathlib
 import secrets
 import shutil
 import sqlite3
@@ -26,6 +28,18 @@ if os.getenv("VERCEL"):
         return _connect(database, *args, **kwargs)
 
     sqlite3.connect = _connect_in_tmp
+
+    _mkdir = pathlib.Path.mkdir
+
+    def _mkdir_skip_readonly(self, *args, **kwargs):
+        try:
+            _mkdir(self, *args, **kwargs)
+        except OSError as e:
+            # Folder tidak bisa dibuat di Vercel; database sudah dipindah ke /tmp.
+            if e.errno != errno.EROFS:
+                raise
+
+    pathlib.Path.mkdir = _mkdir_skip_readonly
 
 from src.router.dispatcher import RouterAgent  # noqa: E402
 
